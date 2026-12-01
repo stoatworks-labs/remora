@@ -361,7 +361,7 @@ The code is a core plus a module for each desk and each plug-in host.
 <!-- status -->
 ## What has been run
 
-Since 0.6.0 (on main, not yet released):
+In 0.7.0 (2026-12-01):
 
 - **Remora on Windows, stage W2 (experimental), 2026-11-22:** MIDI out through WinMM, on a
   loopback port the user makes and names as Remora's port, or the "(A)" side of a Windows MIDI
