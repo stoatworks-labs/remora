@@ -7,8 +7,8 @@ Exits 1 if the client ever sends anything but `get` or `devinfo`.
 
   fake-rcp.py --model PM --script "1:in:16,2:in:20:b,3:mix:0" [--for 15]
 
-Script times are seconds after `devinfo`; each step puts one channel on cue (in, st, fx, mix or
-mtx, numbered from 0 as RCP numbers them) and takes the last one off. A PM has cue A and B: add
+Script times are seconds after `devinfo`; each step puts one channel on cue (in, st, fx, mix,
+mtx or main, numbered from 0 as RCP numbers them) and takes the last one off. A PM has cue A and B: add
 `:b` for cue B.
 
 Made up, as no answer has been captured: the PM's product name ("RIVAGE PM10"; the DM's "DM7" and
@@ -23,11 +23,11 @@ ap.add_argument("--for", dest="duration", type=float, default=15)
 ap.add_argument("--port", type=int, default=49280)
 a = ap.parse_args()
 
-KIND = {"in": "InCh", "st": "StInCh", "fx": "FxRtnCh", "mix": "Mix", "mtx": "Mtrx"}
+KIND = {"in": "InCh", "st": "StInCh", "fx": "FxRtnCh", "mix": "Mix", "mtx": "Mtrx", "main": "St"}
 # How many of each the desk has: a smaller desk answers the rest with errors.
 SIZES = {"PM": {"InCh": 144, "Mix": 72, "Mtrx": 36},
-         "DM7": {"InCh": 120, "Mix": 48, "Mtrx": 12},
-         "DM3": {"InCh": 16, "StInCh": 2, "FxRtnCh": 4, "Mix": 6, "Mtrx": 2}}[a.model]
+         "DM7": {"InCh": 120, "Mix": 48, "Mtrx": 12, "St": 4},
+         "DM3": {"InCh": 16, "StInCh": 2, "FxRtnCh": 4, "Mix": 6, "Mtrx": 2, "St": 2}}[a.model]
 PRODUCT = {"PM": "RIVAGE PM10", "DM7": "DM7", "DM3": "DM3"}[a.model]
 NAMES = {16: "head1", 17: "head2", 18: "head3", 19: "head4", 20: "hh1", 21: "hh2", 22: "hh3", 23: "hh4",
          24: "lec 1", 25: "lec 2", 27: "vt"}
@@ -38,6 +38,8 @@ if a.model == "DM3":
 def name(kind, i):
     if kind == "InCh":
         return NAMES.get(i, f"ch{i + 1:2d}")
+    if kind == "St":
+        return ("ST A", "ST B")[i // 2] if a.model == "DM7" else "STEREO"
     return {"StInCh": "ST", "FxRtnCh": "FX", "Mix": "MIX", "Mtrx": "MTRX"}[kind] + f"{i + 1}"
 
 

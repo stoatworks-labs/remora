@@ -139,13 +139,18 @@ final class YamahaDMTests: XCTestCase {
         dm.receiveForTesting(#"NOTIFY set MIXER:Current/Cue/InCh/On 3 0 1 "ON""#)
         dm.receiveForTesting(#"NOTIFY set MIXER:Current/Cue/InCh/On 3 0 0 "OFF""#)
         dm.receiveForTesting(#"NOTIFY set MIXER:Current/Cue/Mix/On 5 1 1 "ON""#)
-        XCTAssertEqual(selected, [.input(4), .mix(6)])
+        // The stereo bus, by either side.
+        dm.receiveForTesting(#"NOTIFY set MIXER:Current/Cue/St/On 1 0 1 "ON""#)
+        XCTAssertEqual(selected, [.input(4), .mix(6), .main(1)])
         // A DM3 has 16 inputs: a name past them is not one of its channels.
         dm.receiveForTesting(#"OK get MIXER:Current/InCh/Label/Name 3 0 "vox1""#)
         dm.receiveForTesting(#"OK get MIXER:Current/InCh/Label/Name 40 0 "ghost""#)
         dm.receiveForTesting(#"OK get MIXER:Current/StInCh/Label/Name 0 0 "PB""#)
+        // The stereo bus is named by its L side; its R side is not a second channel.
+        dm.receiveForTesting(#"OK get MIXER:Current/St/Label/Name 0 0 "LR""#)
+        dm.receiveForTesting(#"OK get MIXER:Current/St/Label/Name 1 0 "LR right""#)
         wait(for: [named], timeout: 2)
-        XCTAssertEqual(names, [.input(4): "vox1", .stereo(1): "PB"])
+        XCTAssertEqual(names, [.input(4): "vox1", .stereo(1): "PB", .main(1): "LR"])
     }
 
     func testDMLayouts() {
@@ -153,6 +158,10 @@ final class YamahaDMTests: XCTestCase {
         XCTAssertEqual(YamahaDM.channels(model: "DM7")["MIXER:Current/InCh/Label/Name"]?.count, 120)
         // A model it does not know (or no answer at all) is read as a DM7.
         XCTAssertEqual(YamahaDM.channels(model: "")["MIXER:Current/Mix/Label/Name"]?.count, 48)
+        // One stereo bus on a DM3, Stereo A and B on a DM7, each named by its L side.
+        XCTAssertEqual(YamahaDM.channels(model: "DM3")["MIXER:Current/St/Label/Name"], [0: .main(1)])
+        XCTAssertEqual(YamahaDM.channels(model: "DM7")["MIXER:Current/St/Label/Name"], [0: .main(1), 2: .main(2)])
+        XCTAssertEqual(YamahaDM.cue["MIXER:Current/Cue/St/On"], [0: .main(1), 1: .main(1), 2: .main(2), 3: .main(2)])
     }
 
     func testCLQLNamesLinkIgnoresCue() {

@@ -48,9 +48,21 @@ public enum YamahaDM {
         Dictionary(uniqueKeysWithValues: (0..<n).map { ($0, make($0 + 1)) })
     }
 
-    /// Names to read. A DM3 has 16 inputs, 2 stereo inputs, 4 FX returns, 6 mixes and 2
-    /// matrices; a DM7 120 inputs (72 on the Compact, which answers the rest with errors),
-    /// 48 mixes and 12 matrices. Anything that is not a DM3 is read as a DM7.
+    /// The stereo buses. RCP lists `St` by side, as on a CL/QL: a DM3's two entries are taken
+    /// to be the stereo bus's L and R, a DM7's four Stereo A's and B's. Not confirmed on a desk.
+    private static func stereoBuses(_ n: Int, bothSides: Bool) -> [Int: ConsoleChannel] {
+        var m: [Int: ConsoleChannel] = [:]
+        for bus in 0..<n {
+            m[bus * 2] = .main(bus + 1)
+            if bothSides { m[bus * 2 + 1] = .main(bus + 1) }
+        }
+        return m
+    }
+
+    /// Names to read. A DM3 has 16 inputs, 2 stereo inputs, 4 FX returns, 6 mixes, 2
+    /// matrices and the stereo bus; a DM7 120 inputs (72 on the Compact, which answers the rest
+    /// with errors), 48 mixes, 12 matrices and Stereo A and B. A stereo bus's name is read from
+    /// its L side alone. Anything that is not a DM3 is read as a DM7.
     public static func channels(model: String) -> YamahaRCPNames.Table {
         if model.uppercased().hasPrefix("DM3") {
             return [
@@ -59,21 +71,25 @@ public enum YamahaDM {
                 "MIXER:Current/FxRtnCh/Label/Name": run(4, ConsoleChannel.fxReturn),
                 "MIXER:Current/Mix/Label/Name": run(6, ConsoleChannel.mix),
                 "MIXER:Current/Mtrx/Label/Name": run(2, ConsoleChannel.matrix),
+                "MIXER:Current/St/Label/Name": stereoBuses(1, bothSides: false),
             ]
         }
         return [
             "MIXER:Current/InCh/Label/Name": run(120, ConsoleChannel.input),
             "MIXER:Current/Mix/Label/Name": run(48, ConsoleChannel.mix),
             "MIXER:Current/Mtrx/Label/Name": run(12, ConsoleChannel.matrix),
+            "MIXER:Current/St/Label/Name": stereoBuses(2, bothSides: false),
         ]
     }
 
-    /// Cue switches to follow. The DM7's second index is Cue A or B; either counts.
+    /// Cue switches to follow. The DM7's second index is Cue A or B; either counts, and so does
+    /// either side of a stereo bus.
     public static let cue: YamahaRCPNames.Table = [
         "MIXER:Current/Cue/InCh/On": run(120, ConsoleChannel.input),
         "MIXER:Current/Cue/StInCh/On": run(2, ConsoleChannel.stereo),
         "MIXER:Current/Cue/FxRtnCh/On": run(4, ConsoleChannel.fxReturn),
         "MIXER:Current/Cue/Mix/On": run(48, ConsoleChannel.mix),
         "MIXER:Current/Cue/Mtrx/On": run(12, ConsoleChannel.matrix),
+        "MIXER:Current/Cue/St/On": stereoBuses(2, bothSides: true),
     ]
 }

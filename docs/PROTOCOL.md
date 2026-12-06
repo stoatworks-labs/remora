@@ -465,16 +465,21 @@ Companion's Yamaha RCP module (v4.0.1).
   missing, highest 217; DM3: 122–144 missing, highest 173), so a selection parameter could be hiding
   in one, but it isn't in what's listed.
 - **Cue over RCP (TCP 49280).** `MIXER:Current/Cue/InCh/On <ch> <y>`, and the same for StInCh,
-  FxRtnCh, Mix and Mtrx. On a DM7 the second index is Cue A or B. The desk's NOTIFY lines are what
+  FxRtnCh, Mix, Mtrx and St. On a DM7 the second index is Cue A or B. The desk's NOTIFY lines are what
   Remora follows: `NOTIFY set MIXER:Current/Cue/InCh/On 4 0 1 "ON"` is input 5 on cue. Yamaha
   doesn't document NOTIFY; Companion's module parses it on every model.
 - **Cue and SEL are tied by a preference:** "[CUE] > [SEL] Link" (channel selection follows cue
   operations). With it on, the channel last cued is the selected one. On a DM3 "[SEND SEL] > [CUE]
   Link" goes the other way.
 - **Names:** `MIXER:Current/InCh/Label/Name` and the same under StInCh, FxRtnCh, Mix, Mtrx and St.
-  DM3: 16 inputs, 2 stereo inputs, 4 FX returns, 6 mixes, 2 matrices. DM7: 120 inputs (72 on the
-  Compact), 48 mixes, 12 matrices. Remora asks `devinfo productname` first and reads that model's
+  DM3: 16 inputs, 2 stereo inputs, 4 FX returns, 6 mixes, 2 matrices, 2 `St`. DM7: 120 inputs (72
+  on the Compact), 48 mixes, 12 matrices, 4 `St`. Remora asks `devinfo productname` first and reads that model's
   channels; anything that isn't a DM3 is read as a DM7.
+- **The stereo bus is `St`, listed by side.** The lists give a DM3 two `St` entries and a DM7
+  four, with a cue switch for each. Remora takes them as L and R, as on a CL/QL: a DM3's stereo
+  bus is Main 1, a DM7's Stereo A and B are Main 1 and 2. The name is read from the L side
+  (`St/Label/Name 0`, and `2` on a DM7), and a cue on either side is that bus. Which entry is which
+  hasn't been seen on a desk.
 - Editor and StageMix share three connections between them. RCP is a separate port, and Remora
   doesn't take one of those three.
 
