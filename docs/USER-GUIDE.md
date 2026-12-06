@@ -14,7 +14,9 @@ or press a key; there's a check in the code that refuses to send anything but a 
 > after a show. The 2 ms step spacing has been used on a live show and, since, traced step by step
 > against SuperRack. SuperRack over ProLink, new in 0.4.0, drove the SQ-5's show. People using the
 > Behringer X32 / Midas M32 have reported it working, so it's supported too. New in 0.6.0: Auto
-> build (experimental) and Remora's state for Companion buttons. Every other desk and
+> build (experimental) and Remora's state for Companion buttons. New in 0.7.0: a Windows port
+> (experimental), in the source only, so the download is still the macOS app. New in 0.7.1: a
+> Yamaha DM3's or DM7's main stereo bus is a channel you can map. Every other desk and
 > plug-in host is experimental: built from the makers' documents and not yet tried on the real
 > thing. That's the Yamaha CL, DM7, DM3 and RIVAGE PM, the Allen & Heath Qu, dLive and Avantis, the
 > Behringer Wing, and nine plug-in hosts besides SuperRack. If you try one, I'd like to hear how it
