@@ -361,6 +361,14 @@ The code is a core plus a module for each desk and each plug-in host.
 <!-- status -->
 ## What has been run
 
+In 0.7.1 (2026-12-06):
+
+- **Yamaha DM3 and DM7: the stereo bus (experimental, from the parameter lists).** A DM's main
+  stereo bus had no name read for it, so it never showed up as a channel to map. Remora now reads
+  `St/Label/Name` and follows `Cue/St/On`: a DM3's stereo bus is Main 1, a DM7's Stereo A and B
+  Main 1 and 2. The lists give `St` by side, taken as L and R (docs/PROTOCOL.md). Run against
+  `tools/fake-rcp.py` only, not yet on a desk.
+
 In 0.7.0 (2026-12-01):
 
 - **Remora on Windows, stage W2 (experimental), 2026-11-22:** MIDI out through WinMM, on a
