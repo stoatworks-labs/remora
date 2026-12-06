@@ -9,7 +9,7 @@ about for non-Waves plug-ins.
 It only ever reads the desk. Nothing Remora sends a console can change a parameter, recall a scene
 or press a key; there's a check in the code that refuses to send anything but a read request.
 
-> **Where it's got to (0.6.0, 2026-11-21):** used on live shows with a Yamaha QL1 and with an Allen
+> **Where it's got to (0.7.1, 2026-12-06):** used on live shows with a Yamaha QL1 and with an Allen
 > & Heath SQ-5, both driving SuperRack Performer 15.15, and run end to end against the same QL1
 > after a show. The 2 ms step spacing has been used on a live show and, since, traced step by step
 > against SuperRack. SuperRack over ProLink, new in 0.4.0, drove the SQ-5's show. People using the
