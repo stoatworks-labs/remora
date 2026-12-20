@@ -21,7 +21,9 @@ which is the arrangement here as well: Remora reads the desk and never changes i
 > RIVAGE PM, the Behringer X32 / Midas M32 and Wing, SuperRack over ProLink, and nine plug-in hosts
 > besides SuperRack: REAPER, Ableton Live, Logic Pro, MainStage, LiveProfessor, Gig Performer,
 > VSTHost, Cantabile and VST Live. 0.8.0 supports the Yamaha DM3, run on a desk, and follows its
-> SEL key over the port DM3 Editor uses. Apart from the QL, SQ,
+> SEL key over the port DM3 Editor uses. 0.9.0 adds console profiling (experimental): for a desk
+> Remora has no module for, a wizard listens to the desk and its maker's app while you press SEL,
+> and builds a profile Remora can follow it with. Apart from the QL, SQ,
 > X32 / M32 and DM3, those desks and hosts are experimental: built from the manuals and not yet tried on a desk or in the host. The full list of
 > what has and hasn't been run is at the bottom.
 
@@ -372,13 +374,17 @@ The code is a core plus a module for each desk and each plug-in host.
 <!-- status -->
 ## What has been run
 
-Not released yet (2026-12-20):
+In 0.9.0 (2026-12-20):
 
 - **Console profiling, experimental.** The wizard, its analysis and the "Other desk, from a profile"
   console. Run on this Mac's loopback only: a real libpcap capture of `tools/fake-rcp.py`'s DM3
   editor port and a scripted editor client gave the DM3's `CHINFO:` rule, confirmed on 3 of 3
   steps. Never run against a real desk, and the sheet has been drawn but not clicked through in
   the menu-bar app. docs/ARCHITECTURE.md §13 has the details.
+- **Behringer Wing: the selected strip counts from 1** (contributed, #2 and #3). A Wing reports
+  the selection as 1-based text beside a 0-based int; Remora read the int against a 1-based map,
+  so the selection landed one channel off. Reported, fixed and tried on a real Wing (firmware
+  3.1.2) by the contributor; not run on a Wing here, and the Wing stays experimental.
 
 In 0.8.0 (2026-12-14):
 
