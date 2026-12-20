@@ -7,6 +7,7 @@ public enum RemoraConsoles {
         yamahaQL, yamahaCL, yamahaDM, yamahaPM,
         allenHeathQu, allenHeathDLive, allenHeathAvantis, allenHeathSQ,
         behringerX32, behringerWing,
+        profiled,
     ]
 
     /// Yamaha QL: the editor port for the selection, RCP for names. Run on a QL1.
@@ -109,4 +110,13 @@ public enum RemoraConsoles {
         about: "OSC over UDP (port 2223). Remora asks the desk which channel is selected five times a second, and reads the names of channels, aux, buses, mains and matrices. It only asks: it never sends a value, and it leaves the Wing's one OSC subscription to whatever has it (Companion, say). From the WING Remote Protocols document, for firmware 3.0.5 on. The selected strip's ID counts from 1 (1–76): 1–40 channels, 41–48 aux, 49–64 buses, 65–68 mains, 69–76 matrices.",
         platforms: [.macOS, .windows, .linux], reach: .network, capabilities: [.follows, .names])
     ) { c in LinkConsoleModule(BehringerConsole(family: .wing, host: c.consoleHost, platform: c.platform)) }
+
+    /// Any other desk, by a profile the profiling wizard made: listens to the desk and the
+    /// maker's app, sends nothing. Only as good as the profile.
+    public static let profiled = ConsoleModuleEntry(ModuleInfo(
+        id: "profile.capture", kind: .console,
+        title: "Other desk, from a profile", product: "Profiled desk", maker: "Other", status: .experimental,
+        about: "For a desk Remora has no module for. Make a profile with Profile a Console… (a wizard that listens while you press SEL on a few strips and rename two), then choose it here. Remora then listens to the desk talking to the maker's own app, which must stay connected, and reads the selection and names with the profile's rules. It sends the desk nothing at all. It needs this Mac to see that traffic (the app on this Mac, or a mirrored switch port) and permission to capture (Wireshark's ChmodBPF). Only as good as the profile: check it on the desk before a show depends on it.",
+        platforms: [.macOS], reach: .network, capabilities: [.follows, .names])
+    ) { c in ProfiledConsole(host: c.consoleHost, profilePath: c.settings.consoleProfile, platform: c.platform) }
 }

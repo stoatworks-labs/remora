@@ -63,6 +63,7 @@ macOS builds are signed and notarised by Apple, so they open normally — no Gat
 | Allen & Heath SQ | the selected channel, over the remote port SQ MixPad uses | yes, over the same port | soft keys and MIDI strips set to send MIDI (not yet tried) | used on a show with an SQ-5 |
 | Behringer X32, Midas M32 | the selected channel, asked five times a second | yes | none yet | reported working by people using it |
 | Behringer Wing | the selected channel, asked five times a second | yes | none yet | experimental |
+| Any other desk, from a profile | what the profile found: the selection, or cue | if the profile found them | none | experimental: only as good as the profile |
 
 Yamaha doesn't document a way to read the selected channel on a DM or a PM, and the Qu and dLive
 don't send one either, so those desks follow cue or PAFL instead, or don't follow at all. The SQ's
@@ -71,6 +72,12 @@ that can't follow, a soft key with **Go to rack** gets you to a rack in one pres
 pushes its selection only to the few apps subscribed to it, so Remora asks instead and leaves those
 places to Companion and the rest. Everything Remora sends any desk is a read request; there's a check
 in the code that refuses to send anything else.
+
+**A desk that isn't here?** Console › **Profile a Console…** is a wizard (experimental) that listens
+to the desk talking to its maker's own app while you press SEL on a few strips and rename two, then
+works out which messages say what is selected and what it's called. Remora then follows the desk
+with that profile by listening, as long as the maker's app stays connected. It never sends the desk
+anything. It needs permission to capture packets: Wireshark's ChmodBPF gives it.
 
 More desks are on the way. If yours isn't here, or it's here and doesn't behave,
 [let me know](https://stoatworks-labs.com/feedback/).
@@ -321,6 +328,9 @@ Remora --settings              where the settings file is; writes the defaults t
 Remora --probe HOST [SECS] [--console KIND] [--midi-channel N]   watch a desk's selection and names, read-only, no MIDI
 Remora --auto-build HOST [SECS] --console KIND [--choices F] [--templates A,B | --template-session P] [--out DIR]
                                plan a SuperRack session from a desk's channels; writes plan.json and a patch sheet
+Remora --profile HOST --make M --model X [--interface IF] [--plan quick|standard|full] [--out DIR]
+                               the console profiling wizard in a terminal: listens, sends the desk nothing
+Remora --profile-analyze DIR [--capture F]   analyse a profiling folder again (or a Wireshark pcap with its steps.json)
 Remora --headless [--host H] [--for S] [--dry-run | --through-app [PORT]]
 Remora --plugin-windows [--place] [--reopen] [--hide] [--watch] [--for S]   only the plug-in window guard
 Remora --screenshots DIR       the settings window as PNGs, drawn off screen from demo data
@@ -361,6 +371,14 @@ The code is a core plus a module for each desk and each plug-in host.
 
 <!-- status -->
 ## What has been run
+
+Not released yet (2026-12-20):
+
+- **Console profiling, experimental.** The wizard, its analysis and the "Other desk, from a profile"
+  console. Run on this Mac's loopback only: a real libpcap capture of `tools/fake-rcp.py`'s DM3
+  editor port and a scripted editor client gave the DM3's `CHINFO:` rule, confirmed on 3 of 3
+  steps. Never run against a real desk, and the sheet has been drawn but not clicked through in
+  the menu-bar app. docs/ARCHITECTURE.md §13 has the details.
 
 In 0.8.0 (2026-12-14):
 

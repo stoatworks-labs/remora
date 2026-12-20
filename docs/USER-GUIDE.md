@@ -136,6 +136,51 @@ linked channel is switched to its Alt input, Remora still shows the main input's
 
 ![The Console tab with an experimental desk picked](screenshots/settings-console-qu.png)
 
+### A desk Remora doesn't know: console profiling (experimental)
+
+Most desks talk to their maker's own editor or remote app over the network, and that conversation
+usually says which channel is selected and what each one is called. **Profile a Console…** (Console
+tab) is a wizard that listens to it while you press a few keys on the desk, and works out which
+messages say what. It never sends the desk anything.
+
+Before you start:
+- Run the maker's app (its editor, or its remote app) on this Mac, ready to connect to the desk. If
+  it runs on another computer, this Mac has to see its traffic: a mirrored switch port.
+- Remora needs permission to capture packets. If Wireshark is installed with ChmodBPF, it has it.
+- Do it off-show: you'll select strips on the desk and rename two of them (put the names back after).
+
+1. Enter the desk's address, its make and model. **Listen on** picks the network interface that
+   reaches the desk. **Standard** steps take a few minutes; **Quick** fewer, **Full** every common
+   kind of strip.
+2. **Start Listening**, then follow each step and press **Done** when you've done it:
+   - **Connect** the maker's app (or disconnect and reconnect it), so the start of its conversation
+     is captured.
+   - **Touch nothing** for ten seconds, so Remora learns what the desk sends anyway (meters).
+   - **Press SEL** on the strips it asks for, in the order it asks: it is out of order on purpose.
+     If one is already selected, select another first.
+   - **Cue** a few strips, then take them off (**Skip** if the desk has no cue key).
+   - **Rename** two inputs to ZQX1 and ZQX2.
+
+   **Skip** a step the desk can't do, **Redo** one you got wrong, **Finish Now** to stop early. The
+   box under each step counts the desk's packets, so you can see your press arrived.
+3. Remora works out what it can and saves the run in
+   ~/Library/Application Support/Remora/Profiles: the capture, the steps, the profile and a report
+   (**Show Report**) with the messages each finding came from.
+4. **Use This Profile** sets the Console tab to **Other desk, from a profile** with it. Remora then
+   follows the desk by listening to the maker's app, so leave the app connected. Choose another
+   profile with **Choose…** on the Console tab.
+
+A profile is a guess from one capture. Check it before a show depends on it: select strips the
+wizard didn't ask for, and see that the status line follows. If the desk didn't say what was
+selected (some desks only tell their app about cue), the report says so. Send me the folder and the
+desk can get a proper module.
+
+![The wizard's setup](screenshots/profile-setup.png)
+
+![A step](screenshots/profile-step.png)
+
+![What a run found](screenshots/profile-results.png)
+
 ## Setting up SuperRack
 
 Settings › Plug-in Host picks how Remora drives SuperRack: **SuperRack (MIDI)**, the one that's been
@@ -442,6 +487,9 @@ counted. The README has every message.
   on, with no username or password, and Cantabile its network server, each on the tab's port.
 - **Logic lands on the wrong track:** Remora counts, so a track picked in Logic, or a folder opened
   or closed, throws the count. Press Resync.
+- **A profiled desk says "waiting for the desk":** the maker's app has disconnected, or this Mac
+  can't see its traffic any more. Reconnect the app. "No permission to capture" means Remora can't
+  read packets: install Wireshark with ChmodBPF.
 - Menu › **Show Log** opens Remora's log in Console.
 
 ## What has been tested

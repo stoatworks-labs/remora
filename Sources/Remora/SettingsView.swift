@@ -52,6 +52,7 @@ struct SettingsView: View {
 private struct ConsoleTab: View {
     @ObservedObject var model: Model
     @State private var host = ""
+    @State private var profiling = false
 
     /// The chosen console module; nil for one from a newer Remora's settings.
     private var info: ModuleInfo? { model.bridge.registry.console(model.settings.console)?.info }
@@ -79,9 +80,16 @@ private struct ConsoleTab: View {
                         .onSubmit(connect)
                     Button("Connect", action: connect)
                 }
+                if model.settings.console == "profile.capture" { profileRow }
                 Text(statusText).foregroundStyle(.secondary)
                 Text("Remora reads the desk and never changes it. \(info?.about ?? "This version of Remora does not have this console: the setting came from a newer Remora.")")
                     .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text("A desk Remora doesn't know?").font(.caption).foregroundStyle(.secondary)
+                    Button("Profile a Console…") { profiling = true }
+                        .help("Listen to a desk and its maker's app while you press a few keys, and work out how to follow it (experimental)")
+                        .sheet(isPresented: $profiling) { ProfileWizardSheet(model: model) }
+                }
                 if info?.experimental == true {
                     Text(info?.tried.map { "Experimental: run on \($0), but not yet on a show. Try it before a show depends on it, and tell me how it went." }
                          ?? "Experimental: written from the maker's documents and not yet run on a real desk. Try it before a show depends on it, and tell me how it went.")
@@ -114,6 +122,27 @@ private struct ConsoleTab: View {
     private func connect() {
         let h = host.trimmingCharacters(in: .whitespaces)
         model.edit { $0.consoleHost = h }
+    }
+
+    /// The profile "Other desk, from a profile" reads.
+    private var profileRow: some View {
+        let path = model.settings.consoleProfile
+        let title = path.flatMap { try? ConsoleProfile.load(from: URL(fileURLWithPath: $0)) }.map {
+            "\($0.title.isEmpty ? $0.host : $0.title): \(ProfileReport.summary($0))"
+        }
+        return HStack {
+            Text("Profile").frame(alignment: .leading)
+            Text(title ?? (path == nil ? "None chosen" : "Can't read \(path!)"))
+                .foregroundStyle(title == nil ? .orange : .secondary).lineLimit(2)
+            Spacer()
+            Button("Choose…") {
+                let panel = NSOpenPanel()
+                panel.allowedContentTypes = [.json]
+                panel.directoryURL = ProfileFiles.folder
+                panel.message = "Choose a profile.json the profiling wizard saved"
+                if panel.runModal() == .OK, let u = panel.url { model.edit { $0.consoleProfile = u.path } }
+            }
+        }
     }
 
     private var statusText: String {

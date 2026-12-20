@@ -51,6 +51,17 @@ public struct CLI {
                                    patch-sheet.csv and patch-sheet.txt to DIR (here unless given).
                                    FILE: auto build's settings as JSON; no include list means
                                    every channel. It writes no SuperRack session (not built yet)
+      Remora --profile HOST --make MAKE --model MODEL [--interface IF] [--plan quick|standard|full]
+             [--out DIR] [--step-seconds SECS]
+                                   console profiling wizard: listens (sends the desk nothing) to
+                                   the desk and its maker's app while you press what it asks, then
+                                   works out how the desk reports its selection, cue and names.
+                                   Enter: done, s: skip, r: redo, b: back, q: finish now.
+                                   --step-seconds moves on by itself (for a scripted desk). Writes
+                                   capture.pcap, steps.json, profile.json and report.md to DIR
+      Remora --profile-analyze DIR [--capture FILE]
+                                   analyse a profiling folder again (FILE: a pcap from elsewhere,
+                                   e.g. Wireshark saved as pcap, with DIR's steps.json)
       Remora --settings            where the settings file is; writes the defaults there first if
                                    there is none, to edit by hand
     """
@@ -65,6 +76,8 @@ public struct CLI {
         if has("--settings") { settingsFile() }
         if let host = value(after: "--probe") { probe(host) }
         if let host = value(after: "--auto-build") { autoBuild(host) }
+        if let host = value(after: "--profile") { profile(host) }
+        if let dir = value(after: "--profile-analyze") { profileAnalyze(dir) }
     }
 
     func racks() -> Never {
@@ -220,6 +233,95 @@ public struct CLI {
         DispatchQueue.main.asyncAfter(deadline: .now() + secs) { finish() }
         RunLoop.main.run()
         exit(0)
+    }
+
+    // MARK: --profile
+
+    func profile(_ host: String) -> Never {
+        guard let ip = IPv4(host) else { fail("--profile needs the desk's IPv4 address, not \(host)", 2) }
+        let make = value(after: "--make") ?? ""
+        let model = value(after: "--model") ?? ""
+        let plan: ProfilePlan
+        switch value(after: "--plan") ?? "standard" {
+        case "quick": plan = .quick
+        case "full": plan = .full
+        default: plan = ProfilePlan()
+        }
+        let platform = Bridge.defaultPlatform()
+        let interfaces = platform.networkInterfaces()
+        guard let iface = value(after: "--interface") ?? NetworkInterface.best(for: ip, in: interfaces)?.name else {
+            fail("no network interface found: pass --interface", 2)
+        }
+        let out = URL(fileURLWithPath: value(after: "--out")
+            ?? ProfileFiles.folder.appendingPathComponent(ProfileFiles.folderName(make: make, model: model)).path, isDirectory: true)
+        let auto = value(after: "--step-seconds").flatMap(Double.init)
+        let session = ProfileSession(make: make, model: model, host: ip, interface: iface, plan: plan, platform: platform)
+        var shown: String?
+        func finish() -> Never {
+            session.stop()
+            let p = session.analyze(remoraVersion: version)
+            do { try session.save(p, to: out) } catch { fail("can't write to \(out.path): \(error)", 1) }
+            print("")
+            print(ProfileReport.summary(p))
+            for n in p.notes { print("- " + n) }
+            print("Wrote capture.pcap, steps.json, profile.json and report.md to \(out.path)")
+            exit(p.follows || !p.names.isEmpty ? 0 : 1)
+        }
+        session.onChange = {
+            if let f = session.failure { fail(f, 1) }
+            guard let step = session.current else { finish() }
+            if shown != step.id {
+                shown = step.id
+                let n = session.index + 1
+                print("")
+                print("[\(n)/\(session.steps.count)] \(step.instruction)")
+                print("    \(step.hint)")
+                if step.seconds == nil && auto == nil { print("    Enter: done · s: skip · r: redo · b: back · q: finish now") }
+                if let a = auto, step.seconds == nil {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + a) { if session.current?.id == step.id { session.done() } }
+                }
+            }
+        }
+        print("Profiling \([make, model].filter { !$0.isEmpty }.joined(separator: " ")) at \(ip) on \(iface). Remora listens only: it sends the desk nothing.")
+        do { try session.start() } catch { fail("\(error)", 1) }
+        if auto == nil {
+            Thread {
+                while let line = readLine() {
+                    let cmd = line.trimmingCharacters(in: .whitespaces).lowercased()
+                    DispatchQueue.main.async {
+                        switch cmd {
+                        case "s": session.skip()
+                        case "r": session.redo()
+                        case "b": session.back()
+                        case "q": session.finishEarly()
+                        default: if session.current?.seconds == nil { session.done() }
+                        }
+                    }
+                }
+                DispatchQueue.main.async { session.finishEarly() }
+            }.start()
+        }
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+            let c = session.counts
+            if session.current?.action == .connect || session.current?.action == .baseline {
+                FileHandle.standardError.write("    \(c.packets) packets captured, \(c.fromDesk) from the desk\n".data(using: .utf8)!)
+            }
+        }
+        RunLoop.main.run()
+        exit(0)
+    }
+
+    func profileAnalyze(_ dir: String) -> Never {
+        let url = URL(fileURLWithPath: dir, isDirectory: true)
+        do {
+            let p = try ProfileFiles.reanalyze(url, capturePath: value(after: "--capture"), remoraVersion: version)
+            try p.json().write(to: url.appendingPathComponent(ProfileFiles.profile), options: .atomic)
+            try Data(ProfileReport.markdown(p).utf8).write(to: url.appendingPathComponent(ProfileFiles.report), options: .atomic)
+            print(ProfileReport.markdown(p), terminator: "")
+            exit(p.follows || !p.names.isEmpty ? 0 : 1)
+        } catch {
+            fail("\(error)", 1)
+        }
     }
 
     // MARK: --headless

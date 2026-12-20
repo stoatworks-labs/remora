@@ -51,6 +51,18 @@ final class TestPlatform: Platform {
     /// Every hold the engine took, with its reason.
     private(set) var awake: [TestAwake] = []
 
+    /// Packet captures handed out (console profiling), fed by hand with `play`.
+    private(set) var captures: [TestCapture] = []
+    var interfaces = [NetworkInterface(name: "en0", addresses: [IPv4("192.168.0.69")!], netmasks: [IPv4("255.255.255.0")!])]
+
+    func networkInterfaces() -> [NetworkInterface] { interfaces }
+
+    func packetCapture(interface: String, host: IPv4, queue: DispatchQueue) throws -> PacketCapture {
+        let c = TestCapture(interface: interface, host: host, queue: queue)
+        captures.append(c)
+        return c
+    }
+
     func stayAwake(reason: String) -> AwakeHold? {
         let h = TestAwake(reason: reason)
         awake.append(h)
@@ -235,4 +247,28 @@ final class TestConnection: TCPConnection {
     }
 
     var isClosed: Bool { queue.sync { closed } }
+}
+
+/// A capture that hands on the packets a test plays into it, on its queue.
+final class TestCapture: PacketCapture {
+    let interface: String
+    let host: IPv4
+    let queue: DispatchQueue
+    var linkType: LinkType = .ethernet
+    var onPacket: ((CapturedPacket) -> Void)?
+    var onFailure: ((String) -> Void)?
+    private(set) var running = false
+
+    init(interface: String, host: IPv4, queue: DispatchQueue) {
+        self.interface = interface
+        self.host = host
+        self.queue = queue
+    }
+
+    func start() throws { running = true }
+    func stop() { running = false }
+
+    func play(_ packets: [CapturedPacket]) {
+        queue.async { for p in packets { self.onPacket?(p) } }
+    }
 }

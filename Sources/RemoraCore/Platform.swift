@@ -26,11 +26,77 @@ public protocol Platform: AnyObject {
     /// Windows. Nil where the platform has nothing to hold. Make it and end it on one thread (the
     /// engine's, the main thread): Windows ties the state to the thread that set it.
     func stayAwake(reason: String) -> AwakeHold?
+    /// The network interfaces with an IPv4 address, for console profiling to pick the one that
+    /// reaches the desk. Empty where the platform can't say.
+    func networkInterfaces() -> [NetworkInterface]
+    /// Captures, without sending anything, every packet on `interface` to or from `host`, for
+    /// console profiling (docs/ARCHITECTURE.md §13): libpcap on macOS, which needs read access to
+    /// /dev/bpf* (Wireshark's ChmodBPF gives it). Throws `CaptureUnavailable` where the platform
+    /// can't, or the system refuses.
+    func packetCapture(interface: String, host: IPv4, queue: DispatchQueue) throws -> PacketCapture
 }
 
 extension Platform {
     public var midiUnavailable: String? { nil }
     public func stayAwake(reason: String) -> AwakeHold? { nil }
+    public func networkInterfaces() -> [NetworkInterface] { [] }
+    public func packetCapture(interface: String, host: IPv4, queue: DispatchQueue) throws -> PacketCapture {
+        throw CaptureUnavailable(why: "capturing packets isn't built for this system yet: capture with Wireshark and open the .pcap instead")
+    }
+}
+
+/// Why packets can't be captured: "no permission to capture on en0 …".
+public struct CaptureUnavailable: Error, CustomStringConvertible {
+    public var why: String
+    public init(why: String) { self.why = why }
+    public var description: String { why }
+}
+
+/// A network interface and its IPv4 addresses.
+public struct NetworkInterface: Hashable, Identifiable {
+    public var name: String
+    public var addresses: [IPv4]
+    public var netmasks: [IPv4]
+    public var id: String { name }
+
+    public init(name: String, addresses: [IPv4], netmasks: [IPv4]) {
+        self.name = name
+        self.addresses = addresses
+        self.netmasks = netmasks
+    }
+
+    /// Whether `host` is on one of the interface's subnets.
+    public func reaches(_ host: IPv4) -> Bool {
+        zip(addresses, netmasks).contains { a, m in a.value & m.value == host.value & m.value }
+    }
+
+    public var label: String {
+        addresses.isEmpty ? name : "\(name) (\(addresses.map(\.description).joined(separator: ", ")))"
+    }
+
+    /// The interface for `host`: the one whose subnet has it, else the loopback for this computer's
+    /// own addresses, else the first Ethernet or Wi-Fi interface (en…), else any but the loopback.
+    public static func best(for host: IPv4?, in all: [NetworkInterface]) -> NetworkInterface? {
+        if let host {
+            if host.value >> 24 == 127 || all.contains(where: { $0.addresses.contains(host) }) {
+                if let lo = all.first(where: { $0.addresses.contains { $0.value >> 24 == 127 } }) { return lo }
+            }
+            if let i = all.first(where: { $0.reaches(host) }) { return i }
+        }
+        let real = all.filter { !$0.addresses.contains { $0.value >> 24 == 127 } }
+        return real.first { $0.name.hasPrefix("en") } ?? real.first ?? all.first
+    }
+}
+
+/// Packets as they are captured, until stopped. Sends nothing.
+public protocol PacketCapture: AnyObject {
+    var linkType: LinkType { get }
+    /// Called on the capture's queue.
+    var onPacket: ((CapturedPacket) -> Void)? { get set }
+    /// The capture failed after starting (the interface went away). Called on the queue.
+    var onFailure: ((String) -> Void)? { get set }
+    func start() throws
+    func stop()
 }
 
 /// What `Platform.stayAwake` holds, until `end()`.

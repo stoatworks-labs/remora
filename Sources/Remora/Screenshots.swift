@@ -292,7 +292,64 @@ enum Screenshots {
                         size: NSSize(width: 800, height: 700), to: auto) {
             print(auto.path)
         } else { failed = true }
+        // Console profiling: setup, a step, and what a run found. Nothing is captured.
+        let wizard = Stage()
+        let size = NSSize(width: 640, height: 560)
+        let pages: [(String, WizardRun)] = [
+            ("profile-setup", WizardRun()),
+            ("profile-step", WizardRun(session: demoProfileSession(), profile: nil, saved: nil)),
+            ("profile-results", WizardRun(session: nil, profile: demoProfile(),
+                                          saved: URL(fileURLWithPath: "/Users/demo/Library/Application Support/Remora/Profiles/Acme MX-24 2026-12-20 1432"))),
+        ]
+        for (name, run) in pages {
+            let file = out.appendingPathComponent("\(name).png")
+            if wizard.render(ProfileWizardSheet(model: wizard.model, run: run, make: "Acme", deskModel: "MX-24"),
+                             size: size, to: file) {
+                print(file.path)
+            } else { failed = true }
+        }
         return failed ? 1 : 0
+    }
+
+    // MARK: Profiling's demo
+
+    /// A made-up desk ("Acme MX-24") that pushes its selection as a 5-byte UDP datagram, the
+    /// strip in byte 3, beside meters: analysed as a real run would be.
+    static func demoProfile() -> ConsoleProfile {
+        let desk = IPv4("192.168.0.128")!, app = IPv4("192.168.0.69")!
+        var plan = ProfilePlan()
+        plan.others = [.mix: [2, 1]]
+        plan.cue = false
+        plan.rename = false
+        var rec = ProfileRecording(make: "Acme", model: "MX-24", host: desk.description, plan: plan)
+        var packets: [CapturedPacket] = []
+        func udp(_ b: [UInt8], _ t: Double) {
+            packets.append(CapturedPacket(time: t, data: PacketBuilder.ethernet(proto: .udp, src: desk, dst: app,
+                                                                              srcPort: 7000, dstPort: 7001, payload: b)))
+        }
+        for i in 0..<600 { udp([0x4D, 0x54, UInt8(i % 200), UInt8(i % 7)], Double(i) / 20) }
+        var t = 10.0
+        for step in plan.steps {
+            switch step.action {
+            case .connect: rec.records.append(StepRecord(step: step, start: -2, end: -1))
+            case .baseline: rec.records.append(StepRecord(step: step, start: 0, end: 10))
+            default:
+                rec.records.append(StepRecord(step: step, start: t, end: t + 2))
+                let kind: UInt8 = step.strip == .mix ? 4 : 1
+                udp([0x53, 0x45, kind, UInt8(step.number! - 1), 0], t + 1)
+                t += 2
+            }
+        }
+        return ProfileAnalyzer.analyze(packets: packets.sorted { $0.time < $1.time }, link: .ethernet, recording: rec,
+                                       remoraVersion: appVersion)
+    }
+
+    static func demoProfileSession() -> ProfileSession {
+        let s = ProfileSession(make: "Acme", model: "MX-24", host: IPv4("192.168.0.128")!, interface: "en0",
+                               plan: ProfilePlan(), platform: Bridge.defaultPlatform())
+        s.showForScreenshot(step: 3, packets: Array(repeating: CapturedPacket(time: Date().timeIntervalSince1970, data: []), count: 46),
+                            fromDesk: 31)
+        return s
     }
 
     // MARK: Film

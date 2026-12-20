@@ -85,11 +85,13 @@ let windowsPlatform: Target = .target(
 let portable: [Target.Dependency] = ["RemoraCore", "RemoraConsoles", "RemoraHosts", "RemoraEngine", "RemoraCLI"]
 
 let mac: [Target] = [
-    // macOS's platform services: Network.framework, CoreMIDI, and Accessibility for SuperRack's
-    // plug-in windows.
+    // libpcap from the SDK, for console profiling's live capture (docs/ARCHITECTURE.md §13).
+    .systemLibrary(name: "CPcap", path: "Sources/CPcap"),
+    // macOS's platform services: Network.framework, CoreMIDI, Accessibility for SuperRack's
+    // plug-in windows, and libpcap for console profiling.
     .target(
         name: "RemoraApple",
-        dependencies: ["RemoraCore", "RemoraHosts"],
+        dependencies: ["RemoraCore", "RemoraHosts", "CPcap"],
         path: "Sources/RemoraApple",
         linkerSettings: [
             .linkedFramework("AppKit"),

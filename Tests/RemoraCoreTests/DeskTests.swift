@@ -286,6 +286,7 @@ final class Stage4RegistryTests: XCTestCase {
             "yamaha.ql", "yamaha.cl", "yamaha.dm", "yamaha.pm",
             "allenheath.qu", "allenheath.dlive", "allenheath.avantis", "allenheath.sq",
             "behringer.x32", "behringer.wing",
+            "profile.capture",
         ])
     }
 }

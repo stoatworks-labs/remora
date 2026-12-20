@@ -135,7 +135,7 @@ public final class Bridge {
         // Routing on or off starts or stops reading the patch, on a desk that reports one.
         let patchReading = new.routingSettings.enabled != old.routingSettings.enabled
             && registry.console(new.console)?.info.capabilities.contains(.routing) == true
-        if new.consoleHost != old.consoleHost || new.console != old.console
+        if new.consoleHost != old.consoleHost || new.console != old.console || new.consoleProfile != old.consoleProfile
             || new.consoleMIDIChannel != old.consoleMIDIChannel || patchReading { connectConsole() }
         if new.oscEnabled != old.oscEnabled || new.oscPort != old.oscPort { startOSC() }
         if new.overrides != old.overrides || routingChanged, let ch = status.selected { remap(ch) }

@@ -1091,3 +1091,86 @@ Follow finds each channel's rack both by name and by routing.
 - `--screenshots`: the Channels tab has an Auto Build… button, and there is a picture of the sheet.
 
 Not run: a real desk, or the sheet in the menu-bar app.
+
+## 13. Console profiling (built 2026-12-20)
+
+For a desk Remora has no module for. A wizard listens to the desk talking to its maker's own app
+(an editor, a remote app) while the user presses what each step asks, then works out which
+messages carry the selection, the cue and the names, and saves a **profile**. A console module,
+"Other desk, from a profile" (`profile.capture`), follows a desk with it.
+
+**It only listens.** Nothing is sent to the desk, by the wizard or by the follower: both read a
+packet capture (`Platform.packetCapture`, libpcap on macOS through the `CPcap` system library,
+filtered in the kernel to the desk's address). So AGENTS.md's read-only rule holds without a
+whitelist, and the follower needs the maker's app to stay connected, and this Mac to see that
+traffic: the app on this Mac, or a mirrored switch port. Capturing needs read access to /dev/bpf*
+(Wireshark's ChmodBPF gives it to the access_bpf group). Other systems have no live capture yet;
+a pcap from Wireshark can be analysed anywhere.
+
+**Where it lives:**
+- RemoraCore/Profiling, plain Swift (it runs and is tested everywhere):
+  - `Packets.swift`: pcap files (read and write), Ethernet / loopback / raw IPv4, TCP and UDP.
+  - `Messages.swift`: flows from the desk's side, TCP reassembly, framing detection (UDP
+    datagrams, text lines, MIDI and SysEx, a length field found by trying every offset, width and
+    byte order, else TCP segments) and `DeskDemux`, which turns packets into messages. On loopback,
+    where desk and app share 127.0.0.1, the desk's side is the port that was connected to.
+  - `ProfileScript.swift`: the steps (connect, a quiet step, SEL on inputs 2, 1, 3, 10 and two
+    mixes, cue, renames to ZQX1 / ZQX2) and the record of when each ran.
+  - `ProfileAnalyzer.swift`, `Profile.swift`: the analysis and the profile (below).
+  - `ProfileSession.swift`: one run, for the app and the CLI; `ProfileFiles` saves
+    capture.pcap, steps.json, profile.json and report.md to
+    ~/Library/Application Support/Remora/Profiles/<make model date>/.
+- RemoraApple/PacketCapture.swift: libpcap, and the interface list (getifaddrs).
+- RemoraConsoles/Profile/ProfiledConsole.swift: the follower.
+- Sources/Remora/ProfileWizardView.swift: the sheet (Console tab › Profile a Console…).
+- `Remora --profile HOST --make M --model X` runs the wizard in a terminal;
+  `Remora --profile-analyze DIR [--capture F]` analyses a folder again.
+
+**The analysis:**
+1. The quiet step is noise: every message it saw, and every kind of message (where it went, its
+   structure, its first bytes) seen more than once a second.
+2. A step's new messages are the rest, in its window.
+3. Messages are split into tokens: decimal numbers with text around them, and byte runs. Across
+   the SEL steps of one strip kind, the first message of each structure in each step is lined up.
+   Every number, and every 8-, 16- and 32-bit field over a byte that varies, is tried as
+   value = scale × n + offset, exactly, for every step (a DM3's `CHINFO:` id is base + n × 2^20).
+4. A rule must explain three steps or more when three were tried: any two points make a line.
+   A strip kind with two steps (the mixes) is kept only if it reads the same field of the same
+   message as a confirmed rule. A field that changes during the quiet step is a counter or a
+   clock and is dropped. The inputs are asked for out of order (2, 1, 3, 10), so a counter that only
+   climbs can't fit either: both were seen on this Mac's loopback, where Waves' and other apps'
+   UDP fitted "n + 173" when the inputs went 1, 2, 3.
+5. Kinds read from one field of one pattern merge, each kind's numbers ending where the next
+   kind's start (RCP numbers inputs and mixes in one run).
+6. Bytes that are a length reaching the message's end, in every sample, are left open in the
+   pattern, so a longer name or number still matches.
+7. Names: the rename's marker is looked for in what the desk (else the app) sent; the bytes before
+   it are the pattern, ended at a NUL, quote or line end, or a padded width. Two renames give the
+   strip number.
+
+**A profile** (profile.json, format 1): the framing per channel, selection and cue `FieldRule`s
+(a `MessagePattern` of fixed and open bytes, numbers and a name; the field; a `ChannelMap` per
+strip kind), `NameRule`s, the flows (with what each client sent first), each step's finding, and
+notes. report.md says the same for a person, with the messages each rule came from.
+
+**Not done:**
+- A client of Remora's own from a profile: it would have to send what the app sent first, and
+  each message would need checking against the read-only rule. The report lists them.
+- Live capture on Windows (Npcap) and Linux.
+- Learned controls from a profile (keys, faders), and routing.
+- Strips identified by anything but a number (a bit mask, a name).
+
+**Checked (2026-12-20):**
+- `ProfileTests`: synthetic captures shaped like a DM3's editor port (MMS frames, decimal strip
+  ids, meters, keepalives and acks), RCP text with a fader level changing twice a second, and
+  binary UDP with a kind byte, each analysed back to rules that read strips never pressed; a
+  counter that fitted when the inputs went 1, 2, 3; pcap round trips; framers fed in pieces; the
+  follower fed through a test capture, which makes no connection.
+- `Remora --profile 127.0.0.1 --interface lo0 --plan quick --step-seconds 2` with a real libpcap
+  capture, against `tools/fake-rcp.py --model DM3` (moved to ports 49391 / 50391: this Mac's Waves
+  software had TCP 49280 as a client port) and a scripted editor client acking its events: the
+  selection rule came out confirmed, 3 of 3, as `CHINFO:` (n << 20) + 0xBF316C9, which is the
+  captured DM3's base for inputs.
+- `--screenshots` draws the sheet's three pages (docs/screenshots/profile-*.png).
+
+Not run: a real desk, or the sheet in the menu-bar app.

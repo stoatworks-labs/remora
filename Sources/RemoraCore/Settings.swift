@@ -147,6 +147,9 @@ public struct Settings: Codable, Equatable {
     /// The plug-in host module's id.
     public var pluginHost = "superrack.midi"
     public var consoleHost = ""
+    /// The profile.json the "Other desk, from a profile" console reads (docs/ARCHITECTURE.md §13);
+    /// nil, and no key, until one is chosen.
+    public var consoleProfile: String?
     /// The desk's own MIDI channel (1–16), for an A&H dLive or SQ.
     public var consoleMIDIChannel = 1
     public var follow = true
@@ -258,6 +261,7 @@ public struct Settings: Codable, Equatable {
         pluginHost = (try? c.decodeIfPresent(String.self, forKey: .pluginHost)) ?? d.pluginHost
         consoleMIDIChannel = try c.decodeIfPresent(Int.self, forKey: .consoleMIDIChannel) ?? d.consoleMIDIChannel
         consoleHost = try c.decodeIfPresent(String.self, forKey: .consoleHost) ?? d.consoleHost
+        consoleProfile = try? c.decodeIfPresent(String.self, forKey: .consoleProfile)
         follow = try c.decodeIfPresent(Bool.self, forKey: .follow) ?? d.follow
         sessionPath = try c.decodeIfPresent(String.self, forKey: .sessionPath) ?? d.sessionPath
         midiPortName = try c.decodeIfPresent(String.self, forKey: .midiPortName) ?? d.midiPortName

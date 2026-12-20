@@ -10,6 +10,13 @@ Invariants for anyone (human or agent) changing this repo.
   (`AllenHeathMIDI.isReadRequest`). To an X32 or Wing only an address `BehringerOSC` lists, with no
   arguments (`BehringerOSC.isReadRequest`): never a value, never a blob, and never `/xremote` or
   `/*s`, which take a push slot another app may be using. Consoles are often mid-show when this runs.
+- **Console profiling only listens** (docs/ARCHITECTURE.md §13). The wizard and the
+  `profile.capture` console read a packet capture (`Platform.packetCapture`) and send the desk
+  nothing: no connection, no injected packet, no replay of what the maker's app sent. A client
+  that would send from a profile needs every message it sends checked against the rule above first.
+  The capture is filtered to the desk's address and saved only where the user's profile folder is.
+  A profile is inferred, not measured: nothing in one goes into docs/PROTOCOL.md until it has been
+  checked on the desk, with the firmware and the date.
 - **Other hosts only show.** A host module sends only what its whitelist lists
   (`OSCHostSpec.isAllowed`, `MIDIHostSpec.isAllowed`, `REAPER.isAllowed`,
   `Cantabile.Request.isAllowed`), and every send goes through it as a precondition. Never add a
