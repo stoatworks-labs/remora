@@ -43,6 +43,7 @@ Remora          macOS: the menu-bar app, SwiftUI settings, CLI                  
 RemoraCLI       the command line both share: --probe, --auto-build, --headless  Foundation only
 RemoraEngine    the engine (Bridge) and the registry of every module            Foundation (+ this system's platform)
 RemoraApple     platform services: Network, CoreMIDI, Accessibility             macOS only
+StoatworksPermissions  asks for macOS permissions (shared fleet code)           macOS only
 RemoraSockets   platform services: BSD sockets (Winsock on Windows)             Foundation + the C library
 RemoraWindows   platform services: WinMM MIDI, staying awake, + RemoraSockets   Windows (its rules build everywhere)
 RemoraConsoles  console modules, a folder per maker                             Foundation only

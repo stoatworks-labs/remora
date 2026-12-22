@@ -118,10 +118,7 @@ public final class PluginWindowGuard: PluginWindowWatcher {
     /// Changes what the guard does. Turning on anything for plug-in windows asks for Accessibility
     /// if Remora lacks it; reading the rack alone never asks.
     public func set(_ o: Options) {
-        if o.windows && !AXIsProcessTrusted() {
-            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-        }
+        if o.windows { Permissions.askForAccessibility() }
         perform { self.apply(o) }
     }
 

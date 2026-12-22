@@ -34,7 +34,8 @@ and drag Remora to Applications. It's signed and notarised, so it opens without 
 It needs macOS 13 or later.
 
 Open it and a fish appears in the menu bar. macOS asks for **Local Network** access the first time
-Remora talks to the desk: allow it, or the link fails with "Network is down".
+Remora starts: allow it, or the link fails with "Network is down". If it's ever off, Remora says so
+when it starts and opens the right page of System Settings.
 
 To build it yourself: `scripts/build-app.sh` makes `dist/Remora.app`.
 

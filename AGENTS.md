@@ -157,6 +157,11 @@ Invariants for anyone (human or agent) changing this repo.
   of virtual endpoints, for apps that reconnect by it. SuperRack does not (tested 2026-11-05).
 - **One version:** `appVersion` in `Sources/Remora/Version.swift`; `scripts/build-app.sh` and the
   backend's `sync-about.py` read it.
+- **Permissions:** the menu-bar app asks for Local Network when it starts, and for Accessibility once
+  per run when a plug-in window option is on (`Permissions`, in RemoraApple). Never ask any other
+  way, or the user gets two dialogs. The Local Network check sends one byte to the mDNS multicast
+  group on the discard port, never to the desk. `Sources/StoatworksPermissions` is a verbatim copy
+  of av-launcher's `src-tauri/crates/permissions/native`: change it there.
 - **Generated, do not edit:** `Sources/Remora/StoatworksAbout*.swift` come from
   `stoatworks-backend/scripts/sync-about.py`; `.github/FUNDING.yml` and `.github/ISSUE_TEMPLATE/`
   from the backend's sync scripts; the README block between the `downloads` markers from

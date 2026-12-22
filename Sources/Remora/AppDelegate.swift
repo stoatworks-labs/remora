@@ -1,4 +1,5 @@
 import AppKit
+import RemoraApple
 import RemoraCore
 import RemoraEngine
 import RemoraHosts
@@ -57,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         updateIcon()
         model.bridge.start()
+        Permissions.askForLocalNetwork()
         if model.settings.consoleHost.isEmpty { showSettings() }
     }
 

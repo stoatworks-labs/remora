@@ -87,11 +87,22 @@ let portable: [Target.Dependency] = ["RemoraCore", "RemoraConsoles", "RemoraHost
 let mac: [Target] = [
     // libpcap from the SDK, for console profiling's live capture (docs/ARCHITECTURE.md §13).
     .systemLibrary(name: "CPcap", path: "Sources/CPcap"),
+    // Asks for macOS permissions: a verbatim copy of the fleet's shared code (av-launcher).
+    .target(
+        name: "StoatworksPermissions",
+        path: "Sources/StoatworksPermissions",
+        linkerSettings: [
+            .linkedFramework("AVFoundation"),
+            .linkedFramework("ApplicationServices"),
+            .linkedFramework("CoreServices"),
+            .linkedFramework("Foundation"),
+        ]
+    ),
     // macOS's platform services: Network.framework, CoreMIDI, Accessibility for SuperRack's
     // plug-in windows, and libpcap for console profiling.
     .target(
         name: "RemoraApple",
-        dependencies: ["RemoraCore", "RemoraHosts", "CPcap"],
+        dependencies: ["RemoraCore", "RemoraHosts", "CPcap", "StoatworksPermissions"],
         path: "Sources/RemoraApple",
         linkerSettings: [
             .linkedFramework("AppKit"),
