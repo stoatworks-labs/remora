@@ -9,7 +9,7 @@ about for non-Waves plug-ins.
 It only ever reads the desk. Nothing Remora sends a console can change a parameter, recall a scene
 or press a key; there's a check in the code that refuses to send anything but a read request.
 
-> **Where it's got to (0.9.0, 2026-12-20):** used on live shows with a Yamaha QL1 and with an Allen
+> **Where it's got to (0.9.1, 2026-12-22):** used on live shows with a Yamaha QL1 and with an Allen
 > & Heath SQ-5, both driving SuperRack Performer 15.15, and run end to end against the same QL1
 > after a show. The 2 ms step spacing has been used on a live show and, since, traced step by step
 > against SuperRack. SuperRack over ProLink, new in 0.4.0, drove the SQ-5's show. People using the
@@ -19,7 +19,8 @@ or press a key; there's a check in the code that refuses to send anything but a 
 > Yamaha DM3's or DM7's main stereo bus is a channel you can map. New in 0.8.0: the Yamaha DM3 has
 > been run on a desk, so it's supported, and it now follows the selected channel (SEL) itself, not
 > cue. New in 0.9.0: console profiling (experimental), a wizard that learns a desk Remora doesn't
-> know by listening to it talk to its maker's app. Every other desk and
+> know by listening to it talk to its maker's app. New in 0.9.1: Remora asks for Local Network when it
+> starts, and says so if it's been refused. Every other desk and
 > plug-in host is experimental: built from the makers' documents and not yet tried on the real
 > thing. That's the Yamaha CL, DM7 and RIVAGE PM, the Allen & Heath Qu, dLive and Avantis, the
 > Behringer Wing, and nine plug-in hosts besides SuperRack. If you try one, I'd like to hear how it

@@ -374,6 +374,12 @@ The code is a core plus a module for each desk and each plug-in host.
 <!-- status -->
 ## What has been run
 
+In 0.9.1 (2026-12-22):
+
+- **Permissions.** In a macOS 26.5 VM: the Local Network question when Remora starts, the
+  Accessibility question with a plug-in window option on, and the reminder on the next start after
+  a refusal. Not run against a desk since.
+
 In 0.9.0 (2026-12-20):
 
 - **Console profiling, experimental.** The wizard, its analysis and the "Other desk, from a profile"
